@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>A Christmas Lily</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  
+  html, body { 
+    height: 100%; width: 100%; overflow: hidden; background: #050505; 
+    font-family: 'Roboto Slab', serif; color: white;
+  }
+
+  body { display: flex; justify-content: center; align-items: center; position: relative; }
+
+  .christmas-bg { background: radial-gradient(circle at center, #1a472a, #3a0d0d, #050505) !important; transition: background 2s ease; }
+
+  /* PASSWORD SCREEN */
+  #passScreen {
+    position: relative; z-index: 100; text-align: center; width: 80%; max-width: 320px;
+  }
+  input {
+    width: 100%; padding: 18px; border-radius: 50px; border: 2px solid rgba(0, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.1); color: white; text-align: center; font-size: 18px;
+    outline: none; margin-bottom: 20px; backdrop-filter: blur(10px);
+  }
+
+  .btn { 
+    width: 100%; padding: 16px; border-radius: 50px; border: none; background: white; 
+    color: black; font-weight: bold; letter-spacing: 2px; cursor: pointer;
+    box-shadow: 0 4px 15px rgba(255,255,255,0.3);
+  }
+
+  /* GREETING */
+  #greetingText {
+    position: absolute; top: 10%; width: 100%; text-align: center;
+    font-size: 24px; font-weight: 700; opacity: 0; z-index: 10;
+    transition: opacity 2s ease;
+  }
+
+  /* THE LILY (AESTHETIC) */
+  #lilyContainer {
+    position: absolute; bottom: -50px; left: 50%; transform: translateX(-50%) scale(0);
+    z-index: 5; opacity: 0; transition: all 2.5s cubic-bezier(0.19, 1, 0.22, 1);
+  }
+  .lily-stem { width: 12px; height: 40vh; background: linear-gradient(to top, #0d2b18, #2d6a4f); border-radius: 10px; }
+  .flower-head { position: absolute; top: -40px; left: 50%; transform: translateX(-50%); animation: sway 5s infinite ease-in-out; }
+  .petal {
+    position: absolute; width: 80px; height: 180px; background: linear-gradient(to top, #fffafa, #ffccd5, #ffffff);
+    border-radius: 50% 50% 20% 20%; transform-origin: bottom center; opacity: 0.95;
+    filter: drop-shadow(0 0 15px rgba(255, 192, 203, 0.6)); border: 1px solid white;
+  }
+  .petal:nth-child(1) { transform: rotate(0deg) translateY(-20px); }
+  .petal:nth-child(2) { transform: rotate(72deg) translateY(-20px); }
+  .petal:nth-child(3) { transform: rotate(144deg) translateY(-20px); }
+  .petal:nth-child(4) { transform: rotate(216deg) translateY(-20px); }
+  .petal:nth-child(5) { transform: rotate(288deg) translateY(-20px); }
+  .lily-center { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); width: 35px; height: 35px; background: radial-gradient(#ffee00, #ffaa00); border-radius: 50%; box-shadow: 0 0 30px #ffd700; z-index: 6; }
+
+  @keyframes sway { 0%, 100% { transform: translateX(-50%) rotate(-3deg); } 50% { transform: translateX(-50%) rotate(3deg); } }
+
+  /* FIREWORKS & SNOW */
+  #fwCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+  .snow { position: absolute; top: -10px; background: white; border-radius: 50%; opacity: 0.5; pointer-events: none; z-index: 3; animation: fall linear infinite; }
+  @keyframes fall { to { transform: translateY(105vh) translateX(30px); } }
+
+  /* REDIRECT BUTTON */
+  #finalUI { position: absolute; bottom: 12%; width: 100%; text-align: center; display: none; opacity: 0; transition: opacity 1.5s ease; z-index: 20; }
+</style>
+</head>
+<body>
+
+  <div id="passScreen">
+    <h2 id="title">ENTER PASSWORD</h2>
+    <input type="text" id="passInput" placeholder="••••••••" autocomplete="off" autocapitalize="none">
+    <button class="btn" onclick="checkPassword()">Enter</button>
+  </div>
+
+  <div id="greetingText">MERRY CHRISTMAS</div>
+  <canvas id="fwCanvas"></canvas>
+
+  <div id="lilyContainer">
+    <div class="flower-head">
+      <div class="petal"></div><div class="petal"></div><div class="petal"></div>
+      <div class="petal"></div><div class="petal"></div><div class="lily-center"></div>
+    </div>
+    <div class="lily-stem"></div>
+  </div>
+
+  <div id="finalUI">
+    <button class="btn" onclick="window.location.href='https://yazu5.github.io/zanie/'">SEE LETTER</button>
+  </div>
+
+  <script>
+    // --- BUILT-IN SOUND GENERATOR (Works on Mobile) ---
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playSound(freq, type, duration, volume) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function checkPassword() {
+      initAudio();
+      const input = document.getElementById("passInput").value.trim().toUpperCase();
+      if (input === "CHRISTMAS") {
+        document.getElementById("passScreen").style.opacity = "0";
+        playSound(800, 'sine', 1.5, 0.1); // Magic Chime
+        setTimeout(() => {
+          document.getElementById("passScreen").style.display = "none";
+          revealExperience();
+        }, 800);
+      } else {
+        document.getElementById("title").textContent = "TRY AGAIN";
+        document.getElementById("passInput").value = "";
+      }
+    }
+
+    function revealExperience() {
+      document.body.classList.add("christmas-bg");
+      document.getElementById("greetingText").style.opacity = "1";
+      
+      const lily = document.getElementById("lilyContainer");
+      lily.style.opacity = "1";
+      lily.style.transform = "translateX(-50%) scale(1)";
+      
+      createSnow();
+      startFireworks();
+
+      setTimeout(() => {
+        const ui = document.getElementById("finalUI");
+        ui.style.display = "block";
+        setTimeout(() => ui.style.opacity = "1", 50);
+      }, 3000);
+    }
+
+    function createSnow() {
+      for(let i=0; i<30; i++) {
+        let s = document.createElement('div');
+        s.className = 'snow';
+        s.style.left = Math.random() * 100 + 'vw';
+        s.style.width = s.style.height = Math.random() * 4 + 2 + 'px';
+        s.style.animationDuration = Math.random() * 3 + 2 + 's';
+        document.body.appendChild(s);
+      }
+    }
+
+    // FIREWORKS LOGIC
+    const canvas = document.getElementById('fwCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resize); resize();
+
+    class Particle {
+      constructor(x, y, color) {
+        this.x = x; this.y = y; this.color = color;
+        this.velocity = { x: (Math.random()-0.5)*6, y: (Math.random()-0.5)*6 };
+        this.alpha = 1;
+      }
+      update() { this.x += this.velocity.x; this.y += this.velocity.y; this.alpha -= 0.02; }
+      draw() { ctx.globalAlpha = this.alpha; ctx.beginPath(); ctx.arc(this.x, this.y, 2, 0, Math.PI*2); ctx.fillStyle = this.color; ctx.fill(); }
+    }
+
+    function startFireworks() {
+      setInterval(() => {
+        const x = Math.random() * canvas.width;
+        const y = Math.random() * (canvas.height/2);
+        const color = `hsl(${Math.random()*360}, 100%, 70%)`;
+        playSound(150, 'square', 0.1, 0.03); // Pop sound
+        for(let i=0; i<20; i++) particles.push(new Particle(x, y, color));
+      }, 1000);
+      update();
+    }
+
+    function update() {
+      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(0,0,canvas.width,canvas.height);
+      particles.forEach((p, i) => { if(p.alpha > 0) { p.update(); p.draw(); } else { particles.splice(i,1); }});
+      requestAnimationFrame(update);
+    }
+  </script>
+</body>
+</html>
